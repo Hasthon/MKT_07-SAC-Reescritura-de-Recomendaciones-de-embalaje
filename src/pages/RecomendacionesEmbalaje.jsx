@@ -356,6 +356,7 @@ export default function RecomendacionesEmbalaje() {
   const [selectedCategory, setSelectedCategory] = useState(PRODUCT_CATEGORIES[0].id);
   const [selectedSubcategory, setSelectedSubcategory] = useState('sofas');
   const tabsContainerRef = useRef(null);
+  const mobileTabsContainerRef = useRef(null);
   const subcategoriesRef = useRef(null);
 
   const scrollTabs = (direction) => {
@@ -368,17 +369,17 @@ export default function RecomendacionesEmbalaje() {
   };
 
   // Desplazamiento suave e intuitivo: solo ajusta si la pestaña sobrepasa los márgenes
-  const ensureTabVisible = (btnElement) => {
-    if (!btnElement || !tabsContainerRef.current) return;
-    const container = tabsContainerRef.current;
+  const ensureTabVisible = (btnElement, containerEl) => {
+    const container = containerEl || tabsContainerRef.current;
+    if (!btnElement || !container || container.offsetParent === null) return;
     const containerRect = container.getBoundingClientRect();
     const btnRect = btnElement.getBoundingClientRect();
 
-    if (btnRect.right > containerRect.right - 40) {
-      const scrollOffset = btnRect.right - containerRect.right + 90;
+    if (btnRect.right > containerRect.right - 32) {
+      const scrollOffset = btnRect.right - containerRect.right + 64;
       container.scrollBy({ left: scrollOffset, behavior: 'smooth' });
-    } else if (btnRect.left < containerRect.left + 40) {
-      const scrollOffset = btnRect.left - containerRect.left - 90;
+    } else if (btnRect.left < containerRect.left + 32) {
+      const scrollOffset = btnRect.left - containerRect.left - 64;
       container.scrollBy({ left: scrollOffset, behavior: 'smooth' });
     }
   };
@@ -398,24 +399,23 @@ export default function RecomendacionesEmbalaje() {
     }
   };
 
-  const handleSelectCategory = (catId, e) => {
+  const handleSelectCategory = (catId) => {
     setSelectedCategory(catId);
     const cat = PRODUCT_CATEGORIES.find(c => c.id === catId);
     if (cat?.hasSubcategories && cat.subcategories?.length > 0) {
       setSelectedSubcategory(cat.subcategories[0].id);
     }
-    if (e?.currentTarget) {
-      ensureTabVisible(e.currentTarget);
-    }
   };
 
   useEffect(() => {
-    if (tabsContainerRef.current) {
-      const activeBtn = tabsContainerRef.current.querySelector('[data-active="true"]');
-      if (activeBtn) {
-        ensureTabVisible(activeBtn);
+    [tabsContainerRef.current, mobileTabsContainerRef.current].forEach((container) => {
+      if (container && container.offsetParent !== null) {
+        const activeBtn = container.querySelector('[data-active="true"]');
+        if (activeBtn) {
+          ensureTabVisible(activeBtn, container);
+        }
       }
-    }
+    });
   }, [selectedCategory]);
 
   useEffect(() => {
@@ -564,12 +564,12 @@ export default function RecomendacionesEmbalaje() {
               </p>
             </div>
 
-            {/* Selector de Categorías (Pills con flechas de desplazamiento Desktop) */}
-            <div className="relative mb-3 md:mb-6 flex items-center justify-center gap-2">
+            {/* Selector de Categorías (Desktop: fuera del contenedor con flechas) */}
+            <div className="hidden md:flex relative mb-6 items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => scrollTabs('left')}
-                className="hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-white border border-gray-200 text-[#505050] shadow-xs hover:bg-[#E6F5EC] hover:text-[#009D4E] hover:border-[#009D4E]/30 transition-all shrink-0 cursor-pointer"
+                className="flex items-center justify-center w-8 h-8 rounded-full bg-white border border-gray-200 text-[#505050] shadow-xs hover:bg-[#E6F5EC] hover:text-[#009D4E] hover:border-[#009D4E]/30 transition-all shrink-0 cursor-pointer"
                 aria-label="Desplazar categorías a la izquierda"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -586,7 +586,7 @@ export default function RecomendacionesEmbalaje() {
                     <button
                       key={cat.id}
                       data-active={isSelected}
-                      onClick={(e) => handleSelectCategory(cat.id, e)}
+                      onClick={() => handleSelectCategory(cat.id)}
                       className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full text-[14px] font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer ${isSelected
                         ? 'bg-[#009D4E] text-white shadow-md shadow-[#009D4E]/20 scale-[1.01]'
                         : 'bg-white text-[#505050] hover:bg-gray-100 border border-gray-200 shadow-2xs'
@@ -602,93 +602,114 @@ export default function RecomendacionesEmbalaje() {
               <button
                 type="button"
                 onClick={() => scrollTabs('right')}
-                className="hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-white border border-gray-200 text-[#505050] shadow-xs hover:bg-[#E6F5EC] hover:text-[#009D4E] hover:border-[#009D4E]/30 transition-all shrink-0 cursor-pointer"
+                className="flex items-center justify-center w-8 h-8 rounded-full bg-white border border-gray-200 text-[#505050] shadow-xs hover:bg-[#E6F5EC] hover:text-[#009D4E] hover:border-[#009D4E]/30 transition-all shrink-0 cursor-pointer"
                 aria-label="Desplazar categorías a la derecha"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Indicador de puntitos (Mobile only) */}
-            <div className="flex md:hidden items-center justify-center gap-1.5 -mt-1 mb-5">
-              {PRODUCT_CATEGORIES.map((cat) => {
-                const isSelected = selectedCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={(e) => handleSelectCategory(cat.id, e)}
-                    aria-label={`Ver categoría ${cat.name}`}
-                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer border-0 p-0 ${isSelected
-                      ? 'w-6 bg-[#009D4E]'
-                      : 'w-1.5 bg-gray-300 hover:bg-gray-400'
-                      }`}
-                  />
-                );
-              })}
-            </div>
+            {/* Contenido de la Categoría Seleccionada (en Mobile incluye el selector integrado arriba) */}
+            <div className="bg-white border border-gray-200 rounded-3xl shadow-sm overflow-hidden">
+              {/* Selector de Categorías + Puntitos integrados en el mismo contenedor (Mobile only) */}
+              <div className="block md:hidden border-b border-gray-200/80 bg-white pt-4 pb-3.5">
+                <div
+                  ref={mobileTabsContainerRef}
+                  className="flex items-center gap-2 overflow-x-auto px-5 pt-1 pb-2.5 scrollbar-none scroll-smooth"
+                >
+                  {PRODUCT_CATEGORIES.map((cat) => {
+                    const IconComp = cat.icon;
+                    const isSelected = selectedCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        data-active={isSelected}
+                        onClick={() => handleSelectCategory(cat.id)}
+                        className={`flex items-center gap-2 h-[40px] px-3.5 rounded-full text-[14px] leading-none font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer ${isSelected
+                          ? 'bg-[#009D4E] text-white shadow-md shadow-[#009D4E]/20'
+                          : 'bg-white text-[#505050] hover:bg-gray-100 border border-gray-200 shadow-2xs'
+                          }`}
+                      >
+                        <IconComp className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-[#505050]'}`} />
+                        <span>{cat.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-            {/* Contenido de la Categoría Seleccionada */}
-            <div className="bg-white border border-gray-200 rounded-3xl p-5 sm:p-6 lg:p-7 shadow-sm">
+                {/* Indicador de puntitos (Mobile only) */}
+                <div className="flex items-center justify-center gap-1.5 mt-1">
+                  {PRODUCT_CATEGORIES.map((cat) => {
+                    const isSelected = selectedCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => handleSelectCategory(cat.id)}
+                        aria-label={`Ver categoría ${cat.name}`}
+                        className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer border-0 p-0 ${isSelected
+                          ? 'w-6 bg-[#009D4E]'
+                          : 'w-1.5 bg-gray-300 hover:bg-gray-400'
+                          }`}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="p-5 sm:p-6 lg:p-7">
               {/* Sub-selector para categorías con subcategorías (Muebles, Partes de vehículos, etc.) */}
-              {activeCategoryData.hasSubcategories && (
-                <div className="mb-5 pb-4 border-b border-gray-200/80">
-                  <div className="flex items-center gap-2.5 sm:gap-3">
-                    <span className="hidden sm:inline-block text-xs sm:text-sm font-bold font-din text-[#505050] shrink-0 whitespace-nowrap">
-                      Elige tu producto:
-                    </span>
-                    <div
-                      ref={subcategoriesRef}
-                      className="flex items-center gap-2 overflow-x-auto scrollbar-none no-scrollbar scroll-smooth py-1 w-full sm:w-auto"
-                    >
-                      {PRODUCT_CATEGORIES.find(c => c.id === selectedCategory)?.subcategories?.map((sub) => {
-                        const isSubSelected = activeCategoryData.id === sub.id;
-                        const SubIcon = sub.icon;
-                        return (
-                          <button
-                            key={sub.id}
-                            type="button"
-                            data-sub-id={sub.id}
-                            data-sub-active={isSubSelected}
-                            onClick={(e) => {
-                              setSelectedSubcategory(sub.id);
-                              ensureSubcategoryVisible(e.currentTarget);
-                            }}
-                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full text-[14px] font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${isSubSelected
-                              ? 'bg-white text-[#EA580C] border-2 border-[#EA580C] shadow-xs font-bold'
-                              : 'bg-[#F8FAFC] text-[#505050] border border-gray-200 hover:border-gray-300 hover:text-[#303030]'
-                              }`}
-                          >
-                            {SubIcon && <SubIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#EA580C]" />}
-                            <span>{sub.shortName || sub.name}</span>
-                          </button>
-                        );
-                      })}
+              {activeCategoryData.hasSubcategories && (() => {
+                const subcategories = PRODUCT_CATEGORIES.find(c => c.id === selectedCategory)?.subcategories || [];
+                const longestSubId = subcategories.length === 3
+                  ? subcategories.reduce((longest, curr) =>
+                      (curr.shortName || curr.name).length > (longest.shortName || longest.name).length ? curr : longest
+                    , subcategories[0])?.id
+                  : null;
+
+                return (
+                  <div className="mb-5 pb-4 border-b border-gray-200/80">
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                      <span className="hidden sm:inline-block text-xs sm:text-sm font-bold font-din text-[#505050] shrink-0 whitespace-nowrap">
+                        Elige tu producto:
+                      </span>
+                      <div
+                        ref={subcategoriesRef}
+                        className="grid grid-cols-2 gap-2 w-full py-1 sm:flex sm:items-center sm:gap-2 sm:overflow-x-auto sm:scrollbar-none sm:no-scrollbar sm:scroll-smooth sm:w-auto"
+                      >
+                        {subcategories.map((sub) => {
+                          const isSubSelected = activeCategoryData.id === sub.id;
+                          const SubIcon = sub.icon;
+                          const isBottomFullMobile = longestSubId === sub.id;
+                          const mobileGridPositionClass = longestSubId
+                            ? (isBottomFullMobile ? 'order-2 col-span-2 sm:order-none' : 'order-1 sm:order-none')
+                            : '';
+
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              data-sub-id={sub.id}
+                              data-sub-active={isSubSelected}
+                              onClick={(e) => {
+                                setSelectedSubcategory(sub.id);
+                                ensureSubcategoryVisible(e.currentTarget);
+                              }}
+                              className={`inline-flex items-center justify-center sm:justify-start gap-1.5 h-[35px] px-2.5 sm:px-3.5 rounded-full text-[14px] leading-none font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${mobileGridPositionClass} ${isSubSelected
+                                ? 'bg-white text-[#EA580C] border-2 border-[#EA580C] shadow-xs font-bold'
+                                : 'bg-[#F8FAFC] text-[#505050] border border-gray-200 hover:border-gray-300 hover:text-[#303030]'
+                                }`}
+                            >
+                              {SubIcon && <SubIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#EA580C]" />}
+                              <span>{sub.shortName || sub.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
-
-                  {/* Indicador de puntos (dots) en mobile para indicar scroll horizontal */}
-                  {(PRODUCT_CATEGORIES.find(c => c.id === selectedCategory)?.subcategories?.length || 0) > 1 && (
-                    <div className="flex items-center justify-center gap-1.5 pt-2.5 sm:hidden">
-                      {PRODUCT_CATEGORIES.find(c => c.id === selectedCategory)?.subcategories?.map((sub) => {
-                        const isSubSelected = activeCategoryData.id === sub.id;
-                        return (
-                          <button
-                            key={sub.id}
-                            type="button"
-                            onClick={() => setSelectedSubcategory(sub.id)}
-                            aria-label={`Ver ${sub.name}`}
-                            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${isSubSelected
-                              ? 'w-5 bg-[#EA580C]'
-                              : 'w-1.5 bg-gray-300 hover:bg-gray-400'
-                              }`}
-                          />
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
+                );
+              })()}
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* Columna Izquierda: Pasos y Recomendaciones */}
@@ -790,6 +811,7 @@ export default function RecomendacionesEmbalaje() {
                 <div className="hidden lg:block lg:col-span-4">
                   {renderCategorySideCard()}
                 </div>
+              </div>
               </div>
             </div>
           </div>
